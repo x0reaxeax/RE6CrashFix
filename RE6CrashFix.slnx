@@ -1,0 +1,6 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="RE6CrashFix/RE6CrashFix.vcxproj" />
+</Solution>
