@@ -5,6 +5,9 @@
 
 #define GLOBAL
 #define MAYBE_UNUSED
+#define STATIC static
+
+#define MAX_PATH_ON_DRUGS (MAX_PATH * 4)
 
 typedef IDirect3D9* (WINAPI* PFN_Direct3DCreate9)(
     UINT SDKVersion

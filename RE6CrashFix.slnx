@@ -2,5 +2,5 @@
   <Configurations>
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="RE6CrashFix/RE6CrashFix.vcxproj" />
+  <Project Path="RE6CrashFix/RE6CrashFix.vcxproj" Id="9014b1d7-74c7-4415-aef8-2b28606cd6f4" />
 </Solution>

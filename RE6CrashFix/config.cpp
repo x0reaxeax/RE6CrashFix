@@ -7,6 +7,28 @@
 #include <cctype>
 #include <regex>
 
+#pragma comment(lib, "version.lib")
+
+static const std::string SYSTEM_D3D9_PATH = "C:\\Windows\\SYSWOW64\\d3d9.dll";
+
+void LogLine(
+    const std::string& sLine
+) {
+    static constexpr LPCSTR LOG_FILE_PATH = "re6crashfix.log";
+
+    FILE* pLogFile = nullptr;
+    errno_t err = fopen_s(&pLogFile, LOG_FILE_PATH, "a");
+    if (err != 0 || pLogFile == nullptr) {
+        printf(
+            "Failed to open log file %s for appending\n",
+            LOG_FILE_PATH
+        );
+        return;
+    }
+    fprintf(pLogFile, "%s\n", sLine.c_str());
+    fclose(pLogFile);
+}
+
 void LogLine(
 	const std::wstring& wsLine
 ) {
@@ -72,6 +94,27 @@ namespace LocalConfig {
 				return std::nullopt;
 			}
 		}
+
+        /// <summary>
+        ///  Parses a string value from a JSON-like string based on the provided key.
+        /// </summary>
+        /// <param name="sSource"></param>
+        /// <param name="sKey"></param>
+        /// <returns>
+        ///   String value on success, std::nullopt on failure.
+        /// </returns>
+        std::optional<std::string> ParseString(
+            const std::string& sSource,
+            const std::string& sKey
+        ) {
+            const std::regex regExp("\"" + sKey + "\"\\s*:\\s*\"([^\"]*)\"", std::regex::icase);
+            std::smatch match;
+            if (!std::regex_search(sSource, match, regExp) || match.size() < 2) {
+                return std::nullopt;
+            }
+            return match[1].str();
+        }
+
     } // namespace ParserUtils
 
 	/// <summary>
@@ -83,7 +126,9 @@ namespace LocalConfig {
 	/// <returns>
     ///  Initialized Config struct with display width and height.
 	/// </returns>
-	Config CreateDefaultConfig(void) {
+	Config CreateDefaultConfig(
+		const std::string& szD3DTargetPath
+	) {
 		Config defaultConfig{};
 		
         DEVMODEA devMode{};
@@ -100,13 +145,15 @@ namespace LocalConfig {
 			defaultConfig.dwDisplayWidth = 1920;
 			defaultConfig.dwDisplayHeight = 1080;
         }
+        defaultConfig.szD3DTargetPath = szD3DTargetPath;
 
         // write it cuz we're nice
         std::ofstream ofs(LocalConfig::CONFIG_FILE_PATH, std::ios::trunc);
 		if (ofs) {
 			ofs << "{\n"
 				<< "  \"displayWidth\": " << defaultConfig.dwDisplayWidth << ",\n"
-				<< "  \"displayHeight\": " << defaultConfig.dwDisplayHeight << "\n"
+				<< "  \"displayHeight\": " << defaultConfig.dwDisplayHeight << ",\n"
+                << "  \"d3dTargetPath\": \"" << defaultConfig.szD3DTargetPath << "\"\n"
 				<< "}\n";
 			ofs.close();
         }
@@ -127,17 +174,31 @@ namespace LocalConfig {
 
 		if (sSource.empty()) {
             LogLine(L"Failed to read config file, using default config");
-			return CreateDefaultConfig();
+			return CreateDefaultConfig(SYSTEM_D3D9_PATH);
 		}
 
 		std::optional<DWORD32> dwWidth = ParserUtils::ParseDword32(sSource, "displayWidth");
 		std::optional<DWORD32> dwHeight = ParserUtils::ParseDword32(sSource, "displayHeight");
+        std::optional<std::string> szd3dTargetPath = ParserUtils::ParseString(sSource, "d3dTargetPath");
+        
+		if (!szd3dTargetPath.has_value()) {
+            LogLine(L"Failed to parse d3dTargetPath from config file, using default system path");
+            config.szD3DTargetPath = SYSTEM_D3D9_PATH;
+        } else {
+            config.szD3DTargetPath = szd3dTargetPath.value();
+        }
+
+		if (SYSTEM_D3D9_PATH != config.szD3DTargetPath) {
+            LogLine(
+                "Using detected custom D3D backend path from config file: '" + config.szD3DTargetPath + "'"
+            );
+		}
 
 		if (!dwWidth.has_value() || !dwHeight.has_value()) {
 			LogLine(
 				L"Failed to parse displayWidth or displayHeight from config file, using default config"
 			);
-			return CreateDefaultConfig();
+			return CreateDefaultConfig(config.szD3DTargetPath);
 		}
 
 		config.dwDisplayWidth = dwWidth.value();

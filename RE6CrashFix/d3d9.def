@@ -3,3 +3,7 @@ EXPORTS
     Direct3DCreate9
     D3DPERF_SetOptions
     D3DPERF_GetStatus
+
+    ProxyOrdinal16     @16 NONAME
+    ProxyOrdinal28257  @28257 NONAME
+    ProxyOrdinal28258  @28258 NONAME

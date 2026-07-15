@@ -5,6 +5,10 @@
 #include <string>
 
 void LogLine(
+    const std::string& sLine
+);
+
+void LogLine(
     const std::wstring& wsLine
 );
 
@@ -14,6 +18,7 @@ namespace LocalConfig {
     typedef struct _Config {
         DWORD dwDisplayWidth;
         DWORD dwDisplayHeight;
+        std::string szD3DTargetPath;
     } Config;
 
     Config LoadConfig(void);

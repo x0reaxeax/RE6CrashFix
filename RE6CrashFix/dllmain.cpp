@@ -33,15 +33,18 @@
 
 #include <cstdio>
 #include <vector>
+#include <atomic>
 
-GLOBAL HMODULE  g_hSystemD3D9 = nullptr;                // Legit system32 dxgi
-GLOBAL std::vector<D3DDISPLAYMODE> g_vDisplayModes{};   // Filtered display modes
+typedef uint8_t ubool;
+
+GLOBAL HMODULE  g_hTargetBackend = nullptr;                 // Target D3D9 (either system or DXVK or whatever)
+GLOBAL std::vector<D3DDISPLAYMODE> g_vDisplayModes{};       // Filtered display modes
 
 bool HookD3D9Object(
     _In_ IDirect3D9* pD3D9
 );
 
-LPVOID LoadD3D9(void);
+HMODULE LoadD3D9(void);
 
 static PFN_GetAdapterModeCount g_RealGetAdapterModeCount = nullptr;
 static PFN_EnumAdapterModes g_RealEnumAdapterModes = nullptr;
@@ -63,7 +66,7 @@ EXTERN_C IDirect3D9* WINAPI Direct3DCreate9(
     }
 
     PVOID pDirect3DCreate9 = GetProcAddress(
-        g_hSystemD3D9,
+        g_hTargetBackend,
         "Direct3DCreate9"
     );
 
